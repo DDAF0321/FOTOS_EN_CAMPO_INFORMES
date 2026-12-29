@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Informe PIC" />
+  <title>Captura de Informe PIC — Planta Toluviejo</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #dfe5ec;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #526071;
+      --primary: #0f766e;
+      --primary-hover: #0d625b;
+      --primary-soft: #e6f4f2;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --good: #15803d;
+      --good-soft: #dcfce7;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #be123c;
+      --danger-soft: #ffe4e6;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --radius: 16px;
+      --radius-sm: 11px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 12px 12px calc(92px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .card-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="search"],
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      min-height: 42px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-good {
+      background: var(--good);
+      border-color: var(--good);
+      color: #fff;
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      border-color: transparent;
+      color: var(--primary);
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      border-color: transparent;
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      min-height: 34px;
+      border-radius: 9px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .chip-subtle {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      background: #f1f5f9;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .chip-subtle.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .active-banner {
+      background: var(--primary-soft);
+      border: 1px solid #b8e3de;
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .active-banner-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0b4f4a;
+      margin: 0;
+    }
+
+    .active-banner-meta {
+      font-size: 12px;
+      color: #1e6b65;
+      margin-top: 2px;
+    }
+
+    .save-bar {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .save-status {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .save-status strong {
+      color: var(--good);
+    }
+
+    .capture-actions {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+    }
+
+    .capture-btn-big {
+      padding: 13px 12px;
+      font-size: 15px;
+      min-height: 50px;
+      border-radius: 14px;
+    }
+
+    .day-group-header {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 6px 2px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .photo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .photo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 104px 1fr;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .photo-thumb-wrap {
+      background: #e2e8f0;
+      position: relative;
+      min-height: 112px;
+      cursor: pointer;
+    }
+
+    .photo-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-order {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .photo-body {
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .photo-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tag-antes { background: #e0f2fe; color: #0369a1; }
+    .tag-durante { background: #fef3c7; color: #b45309; }
+    .tag-despues { background: #dcfce7; color: #15803d; }
+    .tag-hallazgo { background: #ffe4e6; color: #be123c; }
+    .tag-material { background: #f3e8ff; color: #7e22ce; }
+
+    .photo-act {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .photo-desc {
+      font-size: 13px;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 18px;
+    }
+
+    .photo-time {
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .photo-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: auto;
+      flex-wrap: wrap;
+    }
+
+    .act-item {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.08s ease;
+    }
+
+    .act-item:active {
+      transform: scale(0.99);
+    }
+
+    .act-item.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .act-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .act-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .act-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .act-chevron {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: rgba(15, 118, 110, 0.1);
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .log-entry {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .log-entry-head {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px 14px;
+      color: var(--muted);
+      font-size: 13px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 14px;
+      background: var(--surface-2);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    pre.preview-box {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 11px;
+      font-size: 11px;
+      line-height: 1.45;
+      max-height: 190px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
+      z-index: 40;
+    }
+
+    .bottom-nav-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 7px 4px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .nav-btn .ico {
+      font-size: 18px;
+      line-height: 1.1;
+    }
+
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 80;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 16px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      background: #0f172a;
+      border-radius: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+      transition: transform 0.24s ease, opacity 0.24s ease;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+      max-width: calc(100vw - 24px);
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .hidden-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .inline-flex {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+
+    .note-box {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-radius: 11px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .info-box {
+      background: var(--accent-soft);
+      color: #1e3a8a;
+      border-radius: 11px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <h1 class="brand-title">Captura de Informe PIC</h1>
+        <div class="brand-sub" id="header-sub">Planta Argos Tolú Viejo · Guardado local</div>
+      </div>
+      <div class="status-pill" id="header-badge">0 fotos</div>
+    </header>
+
+    <!-- PANEL 1: CAPTURA -->
+    <main id="panel-capture" class="panel active">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">1. Actividad en curso</h2>
+            <p class="card-hint">Toca una actividad para cambiar rápidamente.</p>
+          </div>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-go-new-activity">+ Nueva</button>
+        </div>
+
+        <div id="active-banner" class="active-banner">
+          <div>
+            <p id="active-banner-title" class="active-banner-title">Inspección y mantenimiento general</p>
+            <div id="active-banner-meta" class="active-banner-meta">0 fotos registradas</div>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-view-activity-list">Cambiar</button>
+        </div>
+
+        <div id="active-activity-chips" class="chips"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">2. Evidencia fotográfica</h2>
+            <p class="card-hint">Las fotos se comprimen automáticamente y se guardan en tu iPhone.</p>
+          </div>
+        </div>
+
+        <label class="field-label">Etiqueta de la foto</label>
+        <div id="moment-chips" class="chips" style="margin-bottom: 10px;">
+          <button type="button" class="chip chip-subtle active" data-moment="Antes">Antes</button>
+          <button type="button" class="chip chip-subtle" data-moment="Durante">Durante</button>
+          <button type="button" class="chip chip-subtle" data-moment="Después">Después</button>
+          <button type="button" class="chip chip-subtle" data-moment="Hallazgo">Hallazgo</button>
+          <button type="button" class="chip chip-subtle" data-moment="Material">Material</button>
+        </div>
+
+        <label class="field-label" for="draft-desc">Descripción (puedes dictar con el micrófono del teclado iPhone)</label>
+        <textarea id="draft-desc" placeholder="Describe qué se observa en la foto..."></textarea>
+
+        <div class="chips mt-2" id="quick-phrases">
+          <button type="button" class="chip chip-subtle" data-phrase="Condición inicial del equipo antes de intervención.">Estado inicial</button>
+          <button type="button" class="chip chip-subtle" data-phrase="Personal ejecutando actividad con EPP completo.">Ejecución con EPP</button>
+          <button type="button" class="chip chip-subtle" data-phrase="Actividad finalizada, ajuste y verificación realizados.">Finalizado</button>
+          <button type="button" class="chip chip-subtle" data-phrase="Área despejada, orden y aseo al cierre.">Orden y aseo</button>
+          <button type="button" class="chip chip-subtle" id="btn-copy-last-desc">↺ Repetir última</button>
+        </div>
+
+        <input id="input-camera" class="hidden-input" type="file" accept="image/*" capture="environment" />
+        <input id="input-gallery" class="hidden-input" type="file" accept="image/*" multiple />
+
+        <div class="capture-actions mt-3">
+          <button type="button" class="btn btn-primary capture-btn-big" id="btn-take-photo">
+            📷 Tomar foto
+          </button>
+          <button type="button" class="btn capture-btn-big" id="btn-pick-gallery">
+            🖼️ Galería
+          </button>
+        </div>
+
+        <div class="save-bar">
+          <div class="save-status">
+            <span id="save-status-text">Respaldo automático local activo.</span>
+            <strong id="last-saved-time">Sin cortes</strong>
+          </div>
+          <button type="button" class="btn btn-good btn-block" id="btn-open-save-log">
+            💾 Guardar avance del día
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">3. Trazabilidad de fotos (<span id="capture-count">0</span>)</h2>
+            <p class="card-hint">Agrupadas por fecha para retomar la actividad varios días.</p>
+          </div>
+          <select id="filter-activity" style="width: auto; max-width: 165px; padding: 6px 8px; font-size: 12px;"></select>
+        </div>
+        <div id="day-logs-container" class="log-list" style="margin-bottom: 10px;"></div>
+        <div id="photo-list" class="photo-list"></div>
+      </section>
+    </main>
+
+    <!-- PANEL 2: ACTIVIDADES -->
+    <section id="panel-activities" class="panel">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Mis actividades (<span id="act-total-count">0</span>)</h2>
+            <p class="card-hint">Toca cualquier tarjeta para abrirla y seguir tomando fotos.</p>
+          </div>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-scroll-act-form">+ Nueva</button>
+        </div>
+        <div id="activities-list" class="stack"></div>
+      </section>
+
+      <section class="card" id="activity-form-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="act-form-title">Crear nueva actividad</h2>
+            <p class="card-hint">Quedan guardadas en Safari para llevar seguimiento por varios días.</p>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-cancel-edit-act" style="display:none;">Cancelar</button>
+        </div>
+
+        <form id="activity-form" class="stack">
+          <div>
+            <label class="field-label" for="act-name">Nombre de la actividad *</label>
+            <input id="act-name" type="text" maxlength="90" required placeholder="Ej: Cambio de mangas filtro desempolvamiento" />
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="act-area">Área / Frente</label>
+              <input id="act-area" type="text" maxlength="50" placeholder="Ej: Molino Crudo 1" />
+            </div>
+            <div>
+              <label class="field-label" for="act-status">Estado</label>
+              <select id="act-status">
+                <option value="En curso">En curso</option>
+                <option value="Pausada">Pausada</option>
+                <option value="Finalizada">Finalizada</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="act-supervisor">Supervisor / Encargado</label>
+              <input id="act-supervisor" type="text" maxlength="60" placeholder="Ej: Wilmer Rivero" />
+            </div>
+            <div>
+              <label class="field-label" for="act-crew">Personal / Cuadrilla</label>
+              <input id="act-crew" type="text" maxlength="80" placeholder="Ej: 4 técnicos" />
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="act-notes">Observaciones base</label>
+            <textarea id="act-notes" placeholder="Notas generales de la actividad o alcance..." style="min-height: 62px;"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="btn-save-act">Guardar actividad</button>
+        </form>
+      </section>
+    </section>
+
+    <!-- PANEL 3: EXPORTAR -->
+    <section id="panel-export" class="panel">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Paquete para Antigravity</h2>
+            <p class="card-hint">Genera un ZIP con fotos ordenadas por fecha, el JSON y un prompt listo.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-num" id="stat-acts">0</div>
+            <div class="stat-label">Actividades</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="stat-photos">0</div>
+            <div class="stat-label">Fotos</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="stat-mb">0 MB</div>
+            <div class="stat-label">Tamaño aprox.</div>
+          </div>
+        </div>
+
+        <div class="row-2" style="margin-bottom: 10px;">
+          <div>
+            <label class="field-label" for="meta-plant">Planta / Proyecto</label>
+            <input id="meta-plant" type="text" value="Planta Argos Tolú Viejo" />
+          </div>
+          <div>
+            <label class="field-label" for="meta-date">Fecha del informe</label>
+            <input id="meta-date" type="text" />
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label class="field-label" for="meta-author">Reportado por</label>
+          <input id="meta-author" type="text" placeholder="Ej: Darwin Ayala" value="Darwin Ayala" />
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label class="field-label" for="meta-general-notes">Notas generales del informe</label>
+          <textarea id="meta-general-notes" placeholder="Novedades generales, clima, restricciones, cierre..." style="min-height: 60px;"></textarea>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-block capture-btn-big" id="btn-export-zip">
+          📦 Exportar ZIP completo (Fotos + JSON)
+        </button>
+
+        <div class="row-2 mt-2">
+          <button type="button" class="btn btn-soft" id="btn-copy-json">📋 Copiar JSON</button>
+          <button type="button" class="btn" id="btn-download-json">📄 Bajar JSON</button>
+        </div>
+
+        <div class="row-2 mt-2">
+          <button type="button" class="btn" id="btn-copy-email">✉️ Copiar correo</button>
+          <button type="button" class="btn btn-danger-soft" id="btn-open-clear">🗑️ Limpiar todo</button>
+        </div>
+
+        <div class="info-box mt-3">
+          <strong>Almacenamiento local:</strong> Todo se guarda dentro de Safari en tu iPhone (no se sube a internet). Puedes cerrar la app y volver otro día; solo exporta el ZIP como respaldo final o antes de borrar datos de Safari.
+        </div>
+
+        <div class="note-box mt-2">
+          <strong>En tu PC:</strong> Descomprime el ZIP en una carpeta, ábrela en Antigravity y pega el texto de <code>prompt_antigravity.txt</code> para generar el informe Word y el correo con las fotos en orden.
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">Vista previa de <code>registro.json</code></h2>
+        </div>
+        <pre id="json-preview" class="preview-box"></pre>
+      </section>
+    </section>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-panel="capture">
+        <span class="ico">📷</span>
+        <span>Captura</span>
+      </button>
+      <button type="button" class="nav-btn" data-panel="activities">
+        <span class="ico">📋</span>
+        <span>Actividades</span>
+      </button>
+      <button type="button" class="nav-btn" data-panel="export">
+        <span class="ico">📦</span>
+        <span>Exportar</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Save Daily Progress -->
+  <div id="save-log-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-log-title">
+    <div class="modal">
+      <div class="card-head" style="margin-bottom:0;">
+        <h3 id="save-log-title" class="card-title" style="font-size:16px;">Guardar avance del día</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-save-log">Cerrar</button>
+      </div>
+      <p style="margin:0; font-size:13px; color:var(--muted);" id="save-log-act-label"></p>
+      <div>
+        <label class="field-label" for="save-log-note">Nota del avance de hoy (opcional)</label>
+        <textarea id="save-log-note" placeholder="Ej: Se avanzó 60% del desmontaje. Mañana continúa el ajuste."></textarea>
+      </div>
+      <div>
+        <label class="field-label" for="save-log-status">Estado de la actividad</label>
+        <select id="save-log-status">
+          <option value="En curso">En curso (seguiré tomando fotos otro día)</option>
+          <option value="Pausada">Pausada</option>
+          <option value="Finalizada">Finalizada</option>
+        </select>
+      </div>
+      <div class="row-2">
+        <button type="button" class="btn" id="btn-cancel-save-log">Cancelar</button>
+        <button type="button" class="btn btn-good" id="btn-confirm-save-log">Guardar corte</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edit Photo -->
+  <div id="photo-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
+    <div class="modal">
+      <div class="card-head" style="margin-bottom:0;">
+        <h3 id="photo-modal-title" class="card-title">Editar evidencia</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-photo-modal">Cerrar</button>
+      </div>
+      <img id="edit-photo-img" class="modal-img" alt="Vista previa de la foto" />
+      <div class="row-2">
+        <div>
+          <label class="field-label" for="edit-photo-act">Actividad</label>
+          <select id="edit-photo-act"></select>
+        </div>
+        <div>
+          <label class="field-label" for="edit-photo-moment">Etiqueta</label>
+          <select id="edit-photo-moment">
+            <option value="Antes">Antes</option>
+            <option value="Durante">Durante</option>
+            <option value="Después">Después</option>
+            <option value="Hallazgo">Hallazgo</option>
+            <option value="Material">Material</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="edit-photo-desc">Descripción</label>
+        <textarea id="edit-photo-desc" placeholder="Describe qué se observa en la foto..."></textarea>
+      </div>
+      <div class="row-2">
+        <button type="button" class="btn btn-danger-soft" id="btn-delete-photo">Eliminar foto</button>
+        <button type="button" class="btn btn-primary" id="btn-save-photo">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirm Clear -->
+  <div id="clear-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+    <div class="modal">
+      <h3 id="clear-modal-title" class="card-title" style="font-size:16px;">¿Limpiar registros?</h3>
+      <p style="margin:0; font-size:14px; color:var(--muted);">
+        Puedes borrar solo las fotos y cortes de avance (conservando tus actividades guardadas) o reiniciar absolutamente todo.
+      </p>
+      <div class="stack">
+        <button type="button" class="btn btn-primary" id="btn-clear-photos-only">Borrar solo fotos y avances</button>
+        <button type="button" class="btn btn-danger-soft" id="btn-clear-everything">Borrar fotos y actividades</button>
+        <button type="button" class="btn" id="btn-cancel-clear">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      // ================================================================
+      // 1. Storage (localStorage for metadata + IndexedDB for photos)
+      // ================================================================
+      const LS_KEY = 'pic_field_report_v2';
+      const DB_NAME = 'pic_field_photos_db';
+      const STORE_NAME = 'photos';
+      let dbPromise = null;
+
+      function todayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function nowLocalStamp() {
+        const n = new Date();
+        return n.toLocaleString('es-CO', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+      }
+
+      function formatDayLabel(isoDate) {
+        if (!isoDate) return 'Sin fecha';
+        const parts = isoDate.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return isoDate;
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        const today = todayISO();
+        const label = d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        return isoDate === today ? `Hoy · ${label}` : label;
+      }
+
+      function loadMeta() {
+        const fallback = {
+          plant: 'Planta Argos Tolú Viejo',
+          date: todayISO(),
+          author: 'Darwin Ayala',
+          generalNotes: '',
+          activeActivityId: 'act_demo_1',
+          lastDesc: '',
+          activities: [
+            {
+              id: 'act_demo_1',
+              name: 'Inspección y mantenimiento general',
+              area: 'Planta',
+              status: 'En curso',
+              supervisor: '',
+              crew: '',
+              notes: '',
+              lastSaved: '',
+              logs: []
+            }
+          ],
+          photosMeta: []
+        };
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          const acts = Array.isArray(parsed.activities) && parsed.activities.length
+            ? parsed.activities.map(a => ({
+                id: a.id,
+                name: a.name || 'Actividad',
+                area: a.area || '',
+                status: a.status || 'En curso',
+                supervisor: a.supervisor || '',
+                crew: a.crew || '',
+                notes: a.notes || '',
+                lastSaved: a.lastSaved || '',
+                logs: Array.isArray(a.logs) ? a.logs : []
+              }))
+            : fallback.activities;
+          const photos = Array.isArray(parsed.photosMeta)
+            ? parsed.photosMeta.map(p => ({ ...p, dateKey: p.dateKey || todayISO() }))
+            : [];
+          return {
+            ...fallback,
+            ...parsed,
+            activities: acts,
+            photosMeta: photos
+          };
+        } catch {
+          return fallback;
+        }
+      }
+
+      let state = loadMeta();
+      let memoryBlobs = new Map();
+      let currentMoment = 'Antes';
+      let currentFilter = 'ALL';
+      let editingActivityId = null;
+      let editingPhotoId = null;
+      let toastTimer = null;
+
+      function saveMeta() {
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify(state));
+        } catch {
+          showToast('No se pudo guardar en almacenamiento local');
+        }
+      }
+
+      function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve) => {
+          if (!('indexedDB' in window)) {
+            resolve(null);
+            return;
+          }
+          try {
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch {
+            resolve(null);
+          }
+        });
+        return dbPromise;
+      }
+
+      async function savePhotoDataUrl(id, dataUrl) {
+        memoryBlobs.set(id, dataUrl);
+        const db = await openDB();
+        if (!db) return;
+        await new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put({ id, dataUrl });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
+        });
+      }
+
+      async function getPhotoDataUrl(id) {
+        if (memoryBlobs.has(id)) return memoryBlobs.get(id);
+        const db = await openDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get(id);
+            req.onsuccess = () => {
+              const val = req.result ? req.result.dataUrl : null;
+              if (val) memoryBlobs.set(id, val);
+              resolve(val);
+            };
+            req.onerror = () => resolve(null);
+          } catch {
+            resolve(null);
+          }
+        });
+      }
+
+      async function deletePhotoDataUrl(id) {
+        memoryBlobs.delete(id);
+        const db = await openDB();
+        if (!db) return;
+        await new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
+        });
+      }
+
+      async function clearAllPhotoData() {
+        memoryBlobs.clear();
+        const db = await openDB();
+        if (!db) return;
+        await new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
+        });
+      }
+
+      // ================================================================
+      // 2. Helpers
+      // ================================================================
+      const toastEl = document.getElementById('toast');
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+      }
+
+      function slugify(str) {
+        return String(str || 'actividad')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 32) || 'evidencia';
+      }
+
+      function getActivityById(id) {
+        return state.activities.find(a => a.id === id) || state.activities[0] || null;
+      }
+
+      function buildFileName(photo, index) {
+        const num = String(index + 1).padStart(2, '0');
+        const dateTag = (photo.dateKey || todayISO()).replace(/-/g, '');
+        const act = getActivityById(photo.activityId);
+        const mom = slugify(photo.moment);
+        const actSlug = slugify(act ? act.name : 'actividad').slice(0, 24);
+        return `${num}_${dateTag}_${mom}_${actSlug}.jpg`;
+      }
+
+      function dataUrlToUint8(dataUrl) {
+        const parts = dataUrl.split(',');
+        const bin = atob(parts[1] || '');
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      function approxBytesFromBase64(b64Len) {
+        return Math.round((b64Len * 3) / 4);
+      }
+
+      function compressImage(file, maxSide = 1280, quality = 0.8) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Imagen inválida'));
+            img.onload = () => {
+              let w = img.naturalWidth;
+              let h = img.naturalHeight;
+              if (w > maxSide || h > maxSide) {
+                if (w >= h) {
+                  h = Math.round((h * maxSide) / w);
+                  w = maxSide;
+                } else {
+                  w = Math.round((w * maxSide) / h);
+                  h = maxSide;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              const bytes = approxBytesFromBase64((dataUrl.split(',')[1] || '').length);
+              resolve({ dataUrl, width: w, height: h, bytes });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function copyText(text, okMsg) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            showToast(okMsg);
+            return;
+          }
+        } catch {
+          // fallback below
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(okMsg);
+        } catch {
+          showToast('No se pudo copiar automáticamente');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // ================================================================
+      // 3. Pure-JS Offline ZIP Builder (STORE method + CRC32)
+      // ================================================================
+      const crcTable = (() => {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let j = 0; j < 8; j++) {
+            c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[i] = c >>> 0;
+        }
+        return table;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = crcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      function createZipBlob(files) {
+        const enc = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const f of files) {
+          const nameBytes = enc.encode(f.name);
+          const dataBytes = f.data instanceof Uint8Array ? f.data : enc.encode(String(f.data));
+          const crc = crc32(dataBytes);
+          const size = dataBytes.length;
+
+          const lfh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lfh.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0x5421, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          lfh.set(nameBytes, 30);
+
+          localParts.push(lfh, dataBytes);
+
+          const cdh = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(cdh.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0x5421, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          cdh.set(nameBytes, 46);
+
+          centralParts.push(cdh);
+          offset += lfh.length + dataBytes.length;
+        }
+
+        const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 1500);
+      }
+
+      // ================================================================
+      // 4. Build Export Payload
+      // ================================================================
+      function buildExportObject() {
+        const photos = state.photosMeta.map((p, idx) => {
+          const act = getActivityById(p.activityId);
+          return {
+            orden: idx + 1,
+            archivo: `fotos/${buildFileName(p, idx)}`,
+            actividad_id: p.activityId,
+            actividad: act ? act.name : 'Sin actividad',
+            etiqueta: p.moment,
+            descripcion: p.description || '',
+            fecha: p.dateKey || todayISO(),
+            fecha_hora: p.timestamp,
+            dimensiones: `${p.width || 0}x${p.height || 0}`
+          };
+        });
+
+        const activities = state.activities.map(a => ({
+          id: a.id,
+          nombre: a.name,
+          area: a.area || '',
+          estado: a.status || 'En curso',
+          supervisor: a.supervisor || '',
+          cuadrilla: a.crew || '',
+          observaciones: a.notes || '',
+          ultimo_corte_guardado: a.lastSaved || '',
+          avances_diarios: Array.isArray(a.logs) ? a.logs : [],
+          total_fotos: state.photosMeta.filter(p => p.activityId === a.id).length
+        }));
+
+        return {
+          proyecto: state.plant || 'Planta Argos Tolú Viejo',
+          fecha_informe: state.date || todayISO(),
+          reportado_por: state.author || '',
+          observaciones_generales: state.generalNotes || '',
+          exportado_en: new Date().toISOString(),
+          resumen: {
+            total_actividades: activities.length,
+            total_fotos: photos.length
+          },
+          actividades: activities,
+          evidencias: photos
+        };
+      }
+
+      function buildAntigravityPrompt(obj) {
+        return [
+          `Genera el informe de entrega de actividad en Word (.docx) para ${obj.proyecto} (${obj.fecha_informe}).`,
+          ``,
+          `Usa exactamente los datos del archivo registro.json (incluyendo los avances diarios de cada actividad si los hay) y las imágenes dentro de la carpeta fotos/, respetando el orden, las fechas, las etiquetas (Antes/Durante/Después/Hallazgo/Material) y las descripciones de cada evidencia.`,
+          ``,
+          `Al finalizar, entrégame:`,
+          `1. El documento Word (.docx) actualizado sin alterar logos ni estilos de la plantilla.`,
+          `2. El asunto y cuerpo del correo de envío listos para copiar y pegar.`
+        ].join('\n');
+      }
+
+      function buildEmailText(obj) {
+        const subject = `Entrega de actividad - ${obj.proyecto} (${obj.fecha_informe})`;
+
+        const lines = obj.actividades
+          .filter(a => a.total_fotos > 0 || obj.actividades.length === 1)
+          .map((a, i) => `${i + 1}. ${a.nombre} [${a.estado}] (${a.total_fotos} fotos)`);
+
+        const body = [
+          `Buen día,`,
+          ``,
+          `Comparto registro fotográfico y soporte de entrega correspondiente a ${obj.proyecto} del ${obj.fecha_informe}:`,
+          ``,
+          lines.join('\n') || '- Registro fotográfico adjunto.',
+          obj.observaciones_generales ? `\nObservaciones: ${obj.observaciones_generales}` : '',
+          ``,
+          `Quedo atento a cualquier comentario.`,
+          ``,
+          `Cordialmente,`,
+          obj.reportado_por || 'PIC S.A.S.'
+        ].filter(Boolean).join('\n');
+
+        return `Asunto: ${subject}\n\n${body}`;
+      }
+
+      // ================================================================
+      // 5. Navigation & UI Rendering
+      // ================================================================
+      const navButtons = document.querySelectorAll('.nav-btn');
+      const panels = {
+        capture: document.getElementById('panel-capture'),
+        activities: document.getElementById('panel-activities'),
+        export: document.getElementById('panel-export')
+      };
+
+      function switchPanel(name) {
+        navButtons.forEach(b => b.classList.toggle('active', b.dataset.panel === name));
+        Object.entries(panels).forEach(([k, el]) => el.classList.toggle('active', k === name));
+        if (name === 'export') renderExport();
+        if (name === 'activities') renderActivities();
+        if (name === 'capture') renderCapture();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      navButtons.forEach(btn => {
+        btn.addEventListener('click', () => switchPanel(btn.dataset.panel));
+      });
+
+      document.getElementById('btn-go-new-activity').addEventListener('click', () => {
+        switchPanel('activities');
+        setTimeout(() => document.getElementById('act-name').focus(), 200);
+      });
+
+      document.getElementById('btn-view-activity-list').addEventListener('click', () => {
+        switchPanel('activities');
+      });
+
+      document.getElementById('btn-scroll-act-form').addEventListener('click', () => {
+        document.getElementById('activity-form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => document.getElementById('act-name').focus(), 250);
+      });
+
+      function renderHeader() {
+        const count = state.photosMeta.length;
+        document.getElementById('header-badge').textContent = `${count} ${count === 1 ? 'foto' : 'fotos'}`;
+        document.getElementById('header-sub').textContent = `${state.plant || 'Planta Toluviejo'} · Guardado local`;
+      }
+
+      function renderActiveBannerAndChips() {
+        if (!state.activities.some(a => a.id === state.activeActivityId) && state.activities.length) {
+          state.activeActivityId = state.activities[0].id;
+          saveMeta();
+        }
+        const active = getActivityById(state.activeActivityId);
+        const bannerTitle = document.getElementById('active-banner-title');
+        const bannerMeta = document.getElementById('active-banner-meta');
+        const lastSavedEl = document.getElementById('last-saved-time');
+
+        if (active) {
+          const count = state.photosMeta.filter(p => p.activityId === active.id).length;
+          bannerTitle.textContent = active.name;
+          const areaTxt = active.area ? `${active.area} · ` : '';
+          bannerMeta.textContent = `${areaTxt}${active.status || 'En curso'} · ${count} foto${count === 1 ? '' : 's'}`;
+          lastSavedEl.textContent = active.lastSaved ? `Corte: ${active.lastSaved}` : 'Sin cortes';
+        }
+
+        const wrap = document.getElementById('active-activity-chips');
+        wrap.innerHTML = '';
+        state.activities.forEach(act => {
+          const count = state.photosMeta.filter(p => p.activityId === act.id).length;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `chip ${act.id === state.activeActivityId ? 'active' : ''}`;
+          btn.textContent = `${act.name}${count ? ` (${count})` : ''}`;
+          btn.addEventListener('click', () => {
+            state.activeActivityId = act.id;
+            saveMeta();
+            renderCapture();
+            showToast(`Abierta: ${act.name}`);
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      function renderFilterDropdown() {
+        const sel = document.getElementById('filter-activity');
+        const prev = currentFilter;
+        sel.innerHTML = '';
+        const optAll = document.createElement('option');
+        optAll.value = 'ALL';
+        optAll.textContent = 'Todas las actividades';
+        sel.appendChild(optAll);
+        state.activities.forEach(a => {
+          const o = document.createElement('option');
+          o.value = a.id;
+          o.textContent = a.name;
+          sel.appendChild(o);
+        });
+        sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
+        currentFilter = sel.value;
+      }
+
+      function renderDayLogs() {
+        const container = document.getElementById('day-logs-container');
+        container.innerHTML = '';
+        const targetAct = currentFilter === 'ALL' ? getActivityById(state.activeActivityId) : getActivityById(currentFilter);
+        if (!targetAct || !Array.isArray(targetAct.logs) || !targetAct.logs.length) return;
+
+        targetAct.logs.slice().reverse().slice(0, 3).forEach(log => {
+          const box = document.createElement('div');
+          box.className = 'log-entry';
+          const head = document.createElement('div');
+          head.className = 'log-entry-head';
+          const left = document.createElement('span');
+          left.textContent = `Corte guardado · ${log.fecha_hora}`;
+          const right = document.createElement('span');
+          right.textContent = `${log.estado} · ${log.fotos_total} fotos`;
+          head.appendChild(left);
+          head.appendChild(right);
+          const body = document.createElement('div');
+          body.textContent = log.nota || 'Avance registrado para continuar seguimiento.';
+          box.appendChild(head);
+          box.appendChild(body);
+          container.appendChild(box);
+        });
+      }
+
+      function tagClass(moment) {
+        const m = String(moment || '').toLowerCase();
+        if (m.includes('antes')) return 'tag tag-antes';
+        if (m.includes('durante')) return 'tag tag-durante';
+        if (m.includes('desp')) return 'tag tag-despues';
+        if (m.includes('hallazgo')) return 'tag tag-hallazgo';
+        if (m.includes('material')) return 'tag tag-material';
+        return 'tag';
+      }
+
+      async function renderPhotos() {
+        const list = document.getElementById('photo-list');
+        document.getElementById('capture-count').textContent = state.photosMeta.length;
+
+        const filtered = state.photosMeta
+          .map((p, globalIdx) => ({ p, globalIdx }))
+          .filter(item => currentFilter === 'ALL' || item.p.activityId === currentFilter);
+
+        list.innerHTML = '';
+        if (!filtered.length) {
+          list.innerHTML = `<div class="empty-state">Aún no hay fotos aquí. Toca <strong>Tomar foto</strong> y luego usa <strong>Guardar avance del día</strong> si quieres cerrar la jornada.</div>`;
+          return;
+        }
+
+        // Group by dateKey (most recent day first)
+        const groups = new Map();
+        for (const item of filtered) {
+          const dk = item.p.dateKey || todayISO();
+          if (!groups.has(dk)) groups.set(dk, []);
+          groups.get(dk).push(item);
+        }
+
+        const sortedDays = [...groups.keys()].sort((a, b) => b.localeCompare(a));
+
+        for (const dk of sortedDays) {
+          const items = groups.get(dk);
+          const hdr = document.createElement('div');
+          hdr.className = 'day-group-header';
+          const left = document.createElement('span');
+          left.textContent = formatDayLabel(dk);
+          const right = document.createElement('span');
+          right.textContent = `${items.length} foto${items.length === 1 ? '' : 's'}`;
+          hdr.appendChild(left);
+          hdr.appendChild(right);
+          list.appendChild(hdr);
+
+          for (const { p, globalIdx } of items) {
+            const act = getActivityById(p.activityId);
+            const card = document.createElement('article');
+            card.className = 'photo-card';
+
+            const thumbWrap = document.createElement('div');
+            thumbWrap.className = 'photo-thumb-wrap';
+            const img = document.createElement('img');
+            img.alt = p.description || 'Evidencia fotográfica';
+            const dataUrl = await getPhotoDataUrl(p.id);
+            if (dataUrl) img.src = dataUrl;
+            const badge = document.createElement('span');
+            badge.className = 'photo-order';
+            badge.textContent = `#${globalIdx + 1}`;
+            thumbWrap.appendChild(img);
+            thumbWrap.appendChild(badge);
+            thumbWrap.addEventListener('click', () => openPhotoModal(p.id));
+
+            const body = document.createElement('div');
+            body.className = 'photo-body';
+
+            const meta = document.createElement('div');
+            meta.className = 'photo-meta';
+            const tag = document.createElement('span');
+            tag.className = tagClass(p.moment);
+            tag.textContent = p.moment;
+            const time = document.createElement('span');
+            time.className = 'photo-time';
+            time.textContent = p.timestamp.split(',')[1]?.trim() || p.timestamp;
+            meta.appendChild(tag);
+            meta.appendChild(time);
+
+            const actLine = document.createElement('div');
+            actLine.className = 'photo-act';
+            actLine.textContent = act ? act.name : 'Sin actividad';
+
+            const desc = document.createElement('div');
+            desc.className = 'photo-desc';
+            desc.textContent = p.description || 'Sin descripción (toca Editar)';
+
+            const actions = document.createElement('div');
+            actions.className = 'photo-actions';
+
+            const btnEdit = document.createElement('button');
+            btnEdit.type = 'button';
+            btnEdit.className = 'btn btn-sm btn-soft';
+            btnEdit.textContent = 'Editar';
+            btnEdit.addEventListener('click', () => openPhotoModal(p.id));
+
+            const btnUp = document.createElement('button');
+            btnUp.type = 'button';
+            btnUp.className = 'btn btn-sm';
+            btnUp.textContent = '↑';
+            btnUp.disabled = globalIdx === 0;
+            btnUp.title = 'Subir orden';
+            btnUp.addEventListener('click', () => movePhoto(globalIdx, -1));
+
+            const btnDown = document.createElement('button');
+            btnDown.type = 'button';
+            btnDown.className = 'btn btn-sm';
+            btnDown.textContent = '↓';
+            btnDown.disabled = globalIdx === state.photosMeta.length - 1;
+            btnDown.title = 'Bajar orden';
+            btnDown.addEventListener('click', () => movePhoto(globalIdx, 1));
+
+            actions.appendChild(btnEdit);
+            actions.appendChild(btnUp);
+            actions.appendChild(btnDown);
+
+            body.appendChild(meta);
+            body.appendChild(actLine);
+            body.appendChild(desc);
+            body.appendChild(actions);
+
+            card.appendChild(thumbWrap);
+            card.appendChild(body);
+            list.appendChild(card);
+          }
+        }
+      }
+
+      function movePhoto(idx, delta) {
+        const target = idx + delta;
+        if (target < 0 || target >= state.photosMeta.length) return;
+        const arr = state.photosMeta;
+        const temp = arr[idx];
+        arr[idx] = arr[target];
+        arr[target] = temp;
+        saveMeta();
+        renderPhotos();
+      }
+
+      function renderCapture() {
+        renderHeader();
+        renderActiveBannerAndChips();
+        renderFilterDropdown();
+        renderDayLogs();
+        renderPhotos();
+      }
+
+      function renderActivities() {
+        renderHeader();
+        const list = document.getElementById('activities-list');
+        document.getElementById('act-total-count').textContent = state.activities.length;
+        list.innerHTML = '';
+
+        state.activities.forEach(act => {
+          const count = state.photosMeta.filter(p => p.activityId === act.id).length;
+          const logsCount = Array.isArray(act.logs) ? act.logs.length : 0;
+          const item = document.createElement('div');
+          item.className = `act-item ${act.id === state.activeActivityId ? 'selected' : ''}`;
+
+          // Entire card opens the activity directly!
+          item.addEventListener('click', () => {
+            state.activeActivityId = act.id;
+            currentFilter = act.id;
+            saveMeta();
+            switchPanel('capture');
+            showToast(`Abierta: ${act.name}`);
+          });
+
+          const top = document.createElement('div');
+          top.className = 'act-top';
+
+          const info = document.createElement('div');
+          info.style.minWidth = '0';
+          const name = document.createElement('div');
+          name.className = 'act-name';
+          name.textContent = act.name;
+          const sub = document.createElement('div');
+          sub.className = 'act-sub';
+          const parts = [
+            act.status || 'En curso',
+            act.area,
+            act.supervisor,
+            `${count} foto${count === 1 ? '' : 's'}`,
+            logsCount ? `${logsCount} corte${logsCount === 1 ? '' : 's'}` : ''
+          ].filter(Boolean);
+          sub.textContent = parts.join(' · ');
+          info.appendChild(name);
+          info.appendChild(sub);
+
+          const openPill = document.createElement('span');
+          openPill.className = 'act-chevron';
+          openPill.textContent = act.id === state.activeActivityId ? 'Activa ›' : 'Abrir ›';
+
+          top.appendChild(info);
+          top.appendChild(openPill);
+
+          const btns = document.createElement('div');
+          btns.className = 'inline-flex';
+          btns.style.flexWrap = 'wrap';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-sm';
+          editBtn.textContent = 'Editar';
+          editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startEditActivity(act);
+          });
+
+          const dupBtn = document.createElement('button');
+          dupBtn.type = 'button';
+          dupBtn.className = 'btn btn-sm';
+          dupBtn.textContent = 'Duplicar';
+          dupBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const copy = {
+              ...act,
+              id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              name: `${act.name} (copia)`,
+              lastSaved: '',
+              logs: []
+            };
+            state.activities.unshift(copy);
+            state.activeActivityId = copy.id;
+            saveMeta();
+            renderActivities();
+            showToast('Actividad duplicada');
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-sm btn-danger-soft';
+          delBtn.textContent = 'Eliminar';
+          delBtn.disabled = state.activities.length <= 1;
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.activities.length <= 1) return;
+            state.activities = state.activities.filter(a => a.id !== act.id);
+            const fallbackId = state.activities[0].id;
+            state.photosMeta.forEach(p => {
+              if (p.activityId === act.id) p.activityId = fallbackId;
+            });
+            if (state.activeActivityId === act.id) state.activeActivityId = fallbackId;
+            if (currentFilter === act.id) currentFilter = 'ALL';
+            saveMeta();
+            renderActivities();
+            showToast('Actividad eliminada');
+          });
+
+          btns.appendChild(editBtn);
+          btns.appendChild(dupBtn);
+          btns.appendChild(delBtn);
+
+          item.appendChild(top);
+          item.appendChild(btns);
+          list.appendChild(item);
+        });
+      }
+
+      function renderExport() {
+        renderHeader();
+        document.getElementById('meta-plant').value = state.plant || '';
+        document.getElementById('meta-date').value = state.date || todayISO();
+        document.getElementById('meta-author').value = state.author || '';
+        document.getElementById('meta-general-notes').value = state.generalNotes || '';
+
+        const totalBytes = state.photosMeta.reduce((sum, p) => sum + (p.bytes || 0), 0);
+        document.getElementById('stat-acts').textContent = state.activities.length;
+        document.getElementById('stat-photos').textContent = state.photosMeta.length;
+        document.getElementById('stat-mb').textContent = `${(totalBytes / (1024 * 1024)).toFixed(1)} MB`;
+
+        document.getElementById('json-preview').textContent = JSON.stringify(buildExportObject(), null, 2);
+      }
+
+      // ================================================================
+      // 6. Event Handlers
+      // ================================================================
+      document.querySelectorAll('#moment-chips .chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentMoment = btn.dataset.moment;
+          document.querySelectorAll('#moment-chips .chip').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      const draftDesc = document.getElementById('draft-desc');
+      document.querySelectorAll('#quick-phrases [data-phrase]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const phrase = btn.dataset.phrase;
+          const current = draftDesc.value.trim();
+          draftDesc.value = current ? `${current} ${phrase}` : phrase;
+          draftDesc.focus();
+        });
+      });
+
+      document.getElementById('btn-copy-last-desc').addEventListener('click', () => {
+        if (!state.lastDesc) {
+          showToast('Todavía no hay una descripción previa');
+          return;
+        }
+        draftDesc.value = state.lastDesc;
+        showToast('Última descripción copiada');
+      });
+
+      document.getElementById('filter-activity').addEventListener('change', (e) => {
+        currentFilter = e.target.value;
+        renderDayLogs();
+        renderPhotos();
+      });
+
+      // Camera & Gallery inputs
+      const inputCamera = document.getElementById('input-camera');
+      const inputGallery = document.getElementById('input-gallery');
+      document.getElementById('btn-take-photo').addEventListener('click', () => inputCamera.click());
+      document.getElementById('btn-pick-gallery').addEventListener('click', () => inputGallery.click());
+
+      async function handleFiles(fileList) {
+        if (!fileList || !fileList.length) return;
+        const files = Array.from(fileList);
+        const descText = draftDesc.value.trim();
+        let added = 0;
+        const dk = todayISO();
+
+        for (const file of files) {
+          try {
+            const compressed = await compressImage(file, 1280, 0.8);
+            const id = `ph_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            await savePhotoDataUrl(id, compressed.dataUrl);
+            state.photosMeta.push({
+              id,
+              activityId: state.activeActivityId || state.activities[0].id,
+              moment: currentMoment,
+              description: descText,
+              dateKey: dk,
+              timestamp: nowLocalStamp(),
+              width: compressed.width,
+              height: compressed.height,
+              bytes: compressed.bytes
+            });
+            added += 1;
+          } catch {
+            showToast('No se pudo procesar una imagen');
+          }
+        }
+
+        if (added > 0) {
+          if (descText) state.lastDesc = descText;
+          draftDesc.value = '';
+          saveMeta();
+          renderCapture();
+          showToast(added === 1 ? 'Foto respaldada localmente' : `${added} fotos respaldadas localmente`);
+        }
+      }
+
+      inputCamera.addEventListener('change', async (e) => {
+        await handleFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      inputGallery.addEventListener('change', async (e) => {
+        await handleFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      // Save Daily Progress Modal
+      const saveLogModal = document.getElementById('save-log-modal');
+      const saveLogActLabel = document.getElementById('save-log-act-label');
+      const saveLogNote = document.getElementById('save-log-note');
+      const saveLogStatus = document.getElementById('save-log-status');
+
+      function closeSaveLogModal() {
+        saveLogModal.classList.remove('open');
+      }
+
+      document.getElementById('btn-open-save-log').addEventListener('click', () => {
+        const active = getActivityById(state.activeActivityId);
+        if (!active) return;
+        const count = state.photosMeta.filter(p => p.activityId === active.id).length;
+        saveLogActLabel.textContent = `Actividad: ${active.name} (${count} fotos en total).`;
+        saveLogNote.value = '';
+        saveLogStatus.value = active.status || 'En curso';
+        saveLogModal.classList.add('open');
+      });
+
+      document.getElementById('btn-close-save-log').addEventListener('click', closeSaveLogModal);
+      document.getElementById('btn-cancel-save-log').addEventListener('click', closeSaveLogModal);
+      saveLogModal.addEventListener('click', (e) => {
+        if (e.target === saveLogModal) closeSaveLogModal();
+      });
+
+      document.getElementById('btn-confirm-save-log').addEventListener('click', () => {
+        const active = getActivityById(state.activeActivityId);
+        if (!active) return;
+        const stamp = nowLocalStamp();
+        const total = state.photosMeta.filter(p => p.activityId === active.id).length;
+        active.status = saveLogStatus.value;
+        active.lastSaved = stamp;
+        if (!Array.isArray(active.logs)) active.logs = [];
+        active.logs.push({
+          fecha: todayISO(),
+          fecha_hora: stamp,
+          estado: active.status,
+          nota: saveLogNote.value.trim(),
+          fotos_total: total
+        });
+        saveMeta();
+        closeSaveLogModal();
+        renderCapture();
+        showToast('Avance guardado. Puedes retomar otro día.');
+      });
+
+      // Activity form
+      const actForm = document.getElementById('activity-form');
+      const actName = document.getElementById('act-name');
+      const actArea = document.getElementById('act-area');
+      const actStatus = document.getElementById('act-status');
+      const actSup = document.getElementById('act-supervisor');
+      const actCrew = document.getElementById('act-crew');
+      const actNotes = document.getElementById('act-notes');
+      const actFormTitle = document.getElementById('act-form-title');
+      const btnCancelEditAct = document.getElementById('btn-cancel-edit-act');
+      const btnSaveAct = document.getElementById('btn-save-act');
+
+      function resetActForm() {
+        editingActivityId = null;
+        actForm.reset();
+        actStatus.value = 'En curso';
+        actFormTitle.textContent = 'Crear nueva actividad';
+        btnSaveAct.textContent = 'Guardar actividad';
+        btnCancelEditAct.style.display = 'none';
+      }
+
+      function startEditActivity(act) {
+        editingActivityId = act.id;
+        actName.value = act.name || '';
+        actArea.value = act.area || '';
+        actStatus.value = act.status || 'En curso';
+        actSup.value = act.supervisor || '';
+        actCrew.value = act.crew || '';
+        actNotes.value = act.notes || '';
+        actFormTitle.textContent = 'Editar actividad';
+        btnSaveAct.textContent = 'Actualizar actividad';
+        btnCancelEditAct.style.display = 'inline-flex';
+        document.getElementById('activity-form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      btnCancelEditAct.addEventListener('click', resetActForm);
+
+      actForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = actName.value.trim();
+        if (!name) return;
+
+        if (editingActivityId) {
+          const idx = state.activities.findIndex(a => a.id === editingActivityId);
+          if (idx >= 0) {
+            state.activities[idx] = {
+              ...state.activities[idx],
+              name,
+              area: actArea.value.trim(),
+              status: actStatus.value,
+              supervisor: actSup.value.trim(),
+              crew: actCrew.value.trim(),
+              notes: actNotes.value.trim()
+            };
+          }
+          showToast('Actividad actualizada');
+        } else {
+          const newAct = {
+            id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name,
+            area: actArea.value.trim(),
+            status: actStatus.value,
+            supervisor: actSup.value.trim(),
+            crew: actCrew.value.trim(),
+            notes: actNotes.value.trim(),
+            lastSaved: '',
+            logs: []
+          };
+          state.activities.unshift(newAct);
+          state.activeActivityId = newAct.id;
+          showToast('Actividad creada');
+        }
+
+        saveMeta();
+        resetActForm();
+        renderActivities();
+      });
+
+      // Photo edit modal
+      const photoModal = document.getElementById('photo-modal');
+      const editPhotoImg = document.getElementById('edit-photo-img');
+      const editPhotoAct = document.getElementById('edit-photo-act');
+      const editPhotoMoment = document.getElementById('edit-photo-moment');
+      const editPhotoDesc = document.getElementById('edit-photo-desc');
+
+      async function openPhotoModal(photoId) {
+        const photo = state.photosMeta.find(p => p.id === photoId);
+        if (!photo) return;
+        editingPhotoId = photoId;
+
+        editPhotoAct.innerHTML = '';
+        state.activities.forEach(a => {
+          const o = document.createElement('option');
+          o.value = a.id;
+          o.textContent = a.name;
+          editPhotoAct.appendChild(o);
+        });
+        editPhotoAct.value = photo.activityId;
+        editPhotoMoment.value = photo.moment;
+        editPhotoDesc.value = photo.description || '';
+        const url = await getPhotoDataUrl(photo.id);
+        editPhotoImg.src = url || '';
+        photoModal.classList.add('open');
+      }
+
+      function closePhotoModal() {
+        editingPhotoId = null;
+        photoModal.classList.remove('open');
+      }
+
+      document.getElementById('btn-close-photo-modal').addEventListener('click', closePhotoModal);
+      photoModal.addEventListener('click', (e) => {
+        if (e.target === photoModal) closePhotoModal();
+      });
+
+      document.getElementById('btn-save-photo').addEventListener('click', () => {
+        const photo = state.photosMeta.find(p => p.id === editingPhotoId);
+        if (!photo) return;
+        photo.activityId = editPhotoAct.value;
+        photo.moment = editPhotoMoment.value;
+        photo.description = editPhotoDesc.value.trim();
+        if (photo.description) state.lastDesc = photo.description;
+        saveMeta();
+        closePhotoModal();
+        renderCapture();
+        showToast('Evidencia actualizada');
+      });
+
+      document.getElementById('btn-delete-photo').addEventListener('click', async () => {
+        if (!editingPhotoId) return;
+        const id = editingPhotoId;
+        state.photosMeta = state.photosMeta.filter(p => p.id !== id);
+        await deletePhotoDataUrl(id);
+        saveMeta();
+        closePhotoModal();
+        renderCapture();
+        showToast('Foto eliminada');
+      });
+
+      // Export panel fields sync
+      ['meta-plant', 'meta-date', 'meta-author', 'meta-general-notes'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          state.plant = document.getElementById('meta-plant').value.trim();
+          state.date = document.getElementById('meta-date').value.trim();
+          state.author = document.getElementById('meta-author').value.trim();
+          state.generalNotes = document.getElementById('meta-general-notes').value;
+          saveMeta();
+          renderHeader();
+          document.getElementById('json-preview').textContent = JSON.stringify(buildExportObject(), null, 2);
+        });
+      });
+
+      document.getElementById('btn-export-zip').addEventListener('click', async () => {
+        if (!state.photosMeta.length && !state.activities.length) {
+          showToast('No hay datos para exportar');
+          return;
+        }
+        const btn = document.getElementById('btn-export-zip');
+        btn.disabled = true;
+        btn.textContent = '⏳ Generando ZIP...';
+
+        try {
+          const obj = buildExportObject();
+          const files = [
+            { name: 'registro.json', data: JSON.stringify(obj, null, 2) },
+            { name: 'prompt_antigravity.txt', data: buildAntigravityPrompt(obj) }
+          ];
+
+          for (let i = 0; i < state.photosMeta.length; i++) {
+            const p = state.photosMeta[i];
+            const dataUrl = await getPhotoDataUrl(p.id);
+            if (!dataUrl) continue;
+            files.push({
+              name: `fotos/${buildFileName(p, i)}`,
+              data: dataUrlToUint8(dataUrl)
+            });
+          }
+
+          const blob = createZipBlob(files);
+          const stamp = (state.date || todayISO()).replace(/[^0-9-]/g, '');
+          const filename = `informe_pic_${stamp}_${state.photosMeta.length}fotos.zip`;
+          triggerDownload(blob, filename);
+          showToast('ZIP listo para descargar');
+        } catch {
+          showToast('Error al generar el ZIP');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '📦 Exportar ZIP completo (Fotos + JSON)';
+        }
+      });
+
+      document.getElementById('btn-copy-json').addEventListener('click', () => {
+        copyText(JSON.stringify(buildExportObject(), null, 2), 'JSON copiado al portapapeles');
+      });
+
+      document.getElementById('btn-download-json').addEventListener('click', () => {
+        const obj = buildExportObject();
+        const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' });
+        triggerDownload(blob, `registro_${state.date || todayISO()}.json`);
+        showToast('JSON descargado');
+      });
+
+      document.getElementById('btn-copy-email').addEventListener('click', () => {
+        copyText(buildEmailText(buildExportObject()), 'Asunto y cuerpo copiados');
+      });
+
+      // Clear modal
+      const clearModal = document.getElementById('clear-modal');
+      document.getElementById('btn-open-clear').addEventListener('click', () => clearModal.classList.add('open'));
+      document.getElementById('btn-cancel-clear').addEventListener('click', () => clearModal.classList.remove('open'));
+      clearModal.addEventListener('click', (e) => {
+        if (e.target === clearModal) clearModal.classList.remove('open');
+      });
+
+      document.getElementById('btn-clear-photos-only').addEventListener('click', async () => {
+        state.photosMeta = [];
+        state.generalNotes = '';
+        state.activities.forEach(a => {
+          a.lastSaved = '';
+          a.logs = [];
+        });
+        await clearAllPhotoData();
+        saveMeta();
+        clearModal.classList.remove('open');
+        renderExport();
+        renderCapture();
+        showToast('Fotos y avances limpiados');
+      });
+
+      document.getElementById('btn-clear-everything').addEventListener('click', async () => {
+        await clearAllPhotoData();
+        try { localStorage.removeItem(LS_KEY); } catch {}
+        state = loadMeta();
+        currentFilter = 'ALL';
+        saveMeta();
+        clearModal.classList.remove('open');
+        renderExport();
+        renderCapture();
+        showToast('Todo reiniciado');
+      });
+
+      renderCapture();
+    })();
+  </script>
+</body>
+</html>

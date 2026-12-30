@@ -742,6 +742,43 @@
       font-size: 12px;
       line-height: 1.35;
     }
+
+    .sync-banner {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      border-radius: 13px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sync-banner.show {
+      display: flex;
+    }
+
+    .sync-dot {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      margin-left: 4px;
+    }
+
+    .sync-ok { background: var(--good-soft); color: var(--good); }
+    .sync-pend { background: var(--warn-soft); color: var(--warn); }
+
+    .quality-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
@@ -756,6 +793,10 @@
 
     <!-- PANEL 1: CAPTURA -->
     <main id="panel-capture" class="panel active">
+      <div id="sync-banner" class="sync-banner">
+        <span id="sync-banner-text">0 fotos pendientes por subir a Drive</span>
+        <button type="button" class="btn btn-sm" id="btn-banner-go-drive" style="min-height:30px; background:#fff; border-color:#f59e0b; color:#92400e;">Respaldar</button>
+      </div>
       <section class="card">
         <div class="card-head">
           <div>
@@ -802,6 +843,13 @@
           <button type="button" class="chip chip-subtle" data-phrase="Actividad finalizada, ajuste y verificación realizados.">Finalizado</button>
           <button type="button" class="chip chip-subtle" data-phrase="Área despejada, orden y aseo al cierre.">Orden y aseo</button>
           <button type="button" class="chip chip-subtle" id="btn-copy-last-desc">↺ Repetir última</button>
+        </div>
+
+        <label class="field-label" style="margin-top: 10px;">Calidad de la foto</label>
+        <div id="quality-chips" class="quality-row">
+          <button type="button" class="chip chip-subtle" data-quality="liviana" style="justify-content:center;">Liviana (1280px)</button>
+          <button type="button" class="chip chip-subtle active" data-quality="alta" style="justify-content:center;">Alta (1920px)</button>
+          <button type="button" class="chip chip-subtle" data-quality="original" style="justify-content:center;">Original</button>
         </div>
 
         <input id="input-camera" class="hidden-input" type="file" accept="image/*" capture="environment" />
@@ -906,6 +954,29 @@
 
     <!-- PANEL 3: EXPORTAR -->
     <section id="panel-export" class="panel">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">☁️ Respaldo en Google Drive</h2>
+            <p class="card-hint">Sube solo las fotos nuevas sin crear duplicados. Tu enlace se guarda solo en este iPhone.</p>
+          </div>
+          <span class="status-pill" id="drive-pending-pill">0 pend.</span>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+          <label class="field-label" for="drive-url">Enlace de Google Apps Script (privado en este dispositivo)</label>
+          <input id="drive-url" type="text" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false" />
+        </div>
+
+        <div class="row-2" style="margin-bottom: 8px;">
+          <button type="button" class="btn btn-soft" id="btn-drive-ping">🔌 Probar conexión</button>
+          <button type="button" class="btn btn-primary" id="btn-drive-sync">☁️ Subir a Drive</button>
+        </div>
+
+        <div id="drive-status-line" style="font-size:12px; color:var(--muted);">
+          Sin respaldos recientes en Drive.
+        </div>
+      </section>
       <section class="card">
         <div class="card-head">
           <div>
@@ -1127,6 +1198,9 @@
           generalNotes: '',
           activeActivityId: 'act_demo_1',
           lastDesc: '',
+          driveUrl: '',
+          lastDriveSync: '',
+          qualityMode: 'alta',
           activities: [
             {
               id: 'act_demo_1',
@@ -1329,7 +1403,15 @@
         return Math.round((b64Len * 3) / 4);
       }
 
-      function compressImage(file, maxSide = 1280, quality = 0.8) {
+      function getQualitySettings() {
+        const mode = state.qualityMode || 'alta';
+        if (mode === 'liviana') return { maxSide: 1280, quality: 0.8, raw: false };
+        if (mode === 'original') return { maxSide: 0, quality: 0.95, raw: true };
+        return { maxSide: 1920, quality: 0.88, raw: false };
+      }
+
+      function compressImage(file) {
+        const cfg = getQualitySettings();
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
@@ -1339,13 +1421,19 @@
             img.onload = () => {
               let w = img.naturalWidth;
               let h = img.naturalHeight;
-              if (w > maxSide || h > maxSide) {
+              if (cfg.raw && (file.type === 'image/jpeg' || file.type === 'image/png')) {
+                const rawUrl = reader.result;
+                const bytes = approxBytesFromBase64((rawUrl.split(',')[1] || '').length);
+                resolve({ dataUrl: rawUrl, width: w, height: h, bytes, mimeType: file.type });
+                return;
+              }
+              if (cfg.maxSide > 0 && (w > cfg.maxSide || h > cfg.maxSide)) {
                 if (w >= h) {
-                  h = Math.round((h * maxSide) / w);
-                  w = maxSide;
+                  h = Math.round((h * cfg.maxSide) / w);
+                  w = cfg.maxSide;
                 } else {
-                  w = Math.round((w * maxSide) / h);
-                  h = maxSide;
+                  w = Math.round((w * cfg.maxSide) / h);
+                  h = cfg.maxSide;
                 }
               }
               const canvas = document.createElement('canvas');
@@ -1353,9 +1441,9 @@
               canvas.height = h;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, w, h);
-              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              const dataUrl = canvas.toDataURL('image/jpeg', cfg.quality);
               const bytes = approxBytesFromBase64((dataUrl.split(',')[1] || '').length);
-              resolve({ dataUrl, width: w, height: h, bytes });
+              resolve({ dataUrl, width: w, height: h, bytes, mimeType: 'image/jpeg' });
             };
             img.src = reader.result;
           };
@@ -1613,10 +1701,35 @@
         setTimeout(() => document.getElementById('act-name').focus(), 250);
       });
 
+      function getPendingDrivePhotos() {
+        return state.photosMeta.filter(p => !p.syncedToDrive);
+      }
+
+      function renderSyncBanner() {
+        const pending = getPendingDrivePhotos().length;
+        const banner = document.getElementById('sync-banner');
+        const txt = document.getElementById('sync-banner-text');
+        if (pending > 0) {
+          banner.classList.add('show');
+          txt.textContent = `Tienes ${pending} foto${pending === 1 ? '' : 's'} sin respaldar en Drive`;
+        } else {
+          banner.classList.remove('show');
+        }
+      }
+
+      function renderQualityChips() {
+        const mode = state.qualityMode || 'alta';
+        document.querySelectorAll('#quality-chips .chip').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.quality === mode);
+        });
+      }
+
       function renderHeader() {
         const count = state.photosMeta.length;
         document.getElementById('header-badge').textContent = `${count} ${count === 1 ? 'foto' : 'fotos'}`;
         document.getElementById('header-sub').textContent = `${state.plant || 'Planta Toluviejo'} · Guardado local`;
+        renderSyncBanner();
+        renderQualityChips();
       }
 
       function renderActiveBannerAndChips() {
@@ -1773,8 +1886,16 @@
             const time = document.createElement('span');
             time.className = 'photo-time';
             time.textContent = p.timestamp.split(',')[1]?.trim() || p.timestamp;
+            const syncTag = document.createElement('span');
+            syncTag.className = `sync-dot ${p.syncedToDrive ? 'sync-ok' : 'sync-pend'}`;
+            syncTag.textContent = p.syncedToDrive ? 'Drive ✓' : 'Local';
+            const rightMeta = document.createElement('span');
+            rightMeta.className = 'inline-flex';
+            rightMeta.style.gap = '2px';
+            rightMeta.appendChild(time);
+            rightMeta.appendChild(syncTag);
             meta.appendChild(tag);
-            meta.appendChild(time);
+            meta.appendChild(rightMeta);
 
             const actLine = document.createElement('div');
             actLine.className = 'photo-act';
@@ -1968,6 +2089,17 @@
         document.getElementById('stat-photos').textContent = state.photosMeta.length;
         document.getElementById('stat-mb').textContent = `${(totalBytes / (1024 * 1024)).toFixed(1)} MB`;
 
+        const driveUrlInput = document.getElementById('drive-url');
+        driveUrlInput.value = state.driveUrl || '';
+        const pending = getPendingDrivePhotos().length;
+        const pill = document.getElementById('drive-pending-pill');
+        pill.textContent = pending > 0 ? `${pending} pend.` : 'Al día ✓';
+        pill.style.background = pending > 0 ? 'var(--warn-soft)' : 'var(--good-soft)';
+        pill.style.color = pending > 0 ? 'var(--warn)' : 'var(--good)';
+        document.getElementById('drive-status-line').textContent = state.lastDriveSync
+          ? `Último respaldo: ${state.lastDriveSync}`
+          : 'Sin respaldos recientes en Drive.';
+
         document.getElementById('json-preview').textContent = JSON.stringify(buildExportObject(), null, 2);
       }
 
@@ -2021,7 +2153,7 @@
 
         for (const file of files) {
           try {
-            const compressed = await compressImage(file, 1280, 0.8);
+            const compressed = await compressImage(file);
             const id = `ph_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
             await savePhotoDataUrl(id, compressed.dataUrl);
             state.photosMeta.push({
@@ -2033,7 +2165,9 @@
               timestamp: nowLocalStamp(),
               width: compressed.width,
               height: compressed.height,
-              bytes: compressed.bytes
+              bytes: compressed.bytes,
+              mimeType: compressed.mimeType || 'image/jpeg',
+              syncedToDrive: false
             });
             added += 1;
           } catch {
@@ -2346,6 +2480,146 @@
         renderExport();
         renderCapture();
         showToast('Todo reiniciado');
+      });
+
+      // Quality selector chips
+      document.querySelectorAll('#quality-chips .chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.qualityMode = btn.dataset.quality;
+          saveMeta();
+          renderQualityChips();
+          showToast(`Calidad: ${btn.textContent}`);
+        });
+      });
+
+      // Pending sync banner shortcut
+      document.getElementById('btn-banner-go-drive').addEventListener('click', () => {
+        switchPanel('export');
+      });
+
+      // Drive URL input sync
+      document.getElementById('drive-url').addEventListener('input', (e) => {
+        state.driveUrl = e.target.value.trim();
+        saveMeta();
+      });
+
+      // Drive ping test
+      document.getElementById('btn-drive-ping').addEventListener('click', async () => {
+        const url = (state.driveUrl || '').trim();
+        if (!url.startsWith('https://script.google.com/')) {
+          showToast('Pega primero tu enlace válido de Google Apps Script');
+          return;
+        }
+        const btn = document.getElementById('btn-drive-ping');
+        btn.disabled = true;
+        btn.textContent = 'Probando...';
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'ping' })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            showToast(`Conectado a Drive (${data.folder || 'Informes_PIC'})`);
+            document.getElementById('drive-status-line').textContent = `Conexión verificada · Carpeta: ${data.folder || 'Informes_PIC'}`;
+          } else {
+            showToast('Drive respondió con error');
+          }
+        } catch {
+          showToast('No se pudo conectar. Revisa el enlace o tu señal.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔌 Probar conexión';
+        }
+      });
+
+      // Drive incremental sync
+      document.getElementById('btn-drive-sync').addEventListener('click', async () => {
+        const url = (state.driveUrl || '').trim();
+        if (!url.startsWith('https://script.google.com/')) {
+          showToast('Pega primero tu enlace de Google Apps Script');
+          return;
+        }
+        const pending = getPendingDrivePhotos();
+        const btn = document.getElementById('btn-drive-sync');
+        const statusLine = document.getElementById('drive-status-line');
+        btn.disabled = true;
+        btn.textContent = '⏳ Subiendo...';
+
+        try {
+          const globalRegistro = buildExportObject();
+          const activityRegistros = state.activities.map(a => {
+            const actEvidencias = globalRegistro.evidencias.filter(ev => ev.actividad_id === a.id);
+            return {
+              activityName: a.name,
+              data: {
+                proyecto: globalRegistro.proyecto,
+                actividad: a.name,
+                area: a.area || '',
+                estado: a.status || 'En curso',
+                supervisor: a.supervisor || '',
+                cuadrilla: a.crew || '',
+                observaciones: a.notes || '',
+                avances_diarios: Array.isArray(a.logs) ? a.logs : [],
+                evidencias: actEvidencias
+              }
+            };
+          });
+
+          const photosPayload = [];
+          for (let i = 0; i < state.photosMeta.length; i++) {
+            const p = state.photosMeta[i];
+            if (p.syncedToDrive) continue;
+            const dataUrl = await getPhotoDataUrl(p.id);
+            if (!dataUrl) continue;
+            const act = getActivityById(p.activityId);
+            const b64 = (dataUrl.split(',')[1] || '');
+            photosPayload.push({
+              id: p.id,
+              activityName: act ? act.name : 'General',
+              fileName: buildFileName(p, i),
+              mimeType: p.mimeType || 'image/jpeg',
+              base64: b64
+            });
+          }
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'sync',
+              registro: globalRegistro,
+              activityRegistros,
+              photos: photosPayload
+            })
+          });
+
+          const data = await res.json();
+          if (data && data.ok) {
+            const doneIds = new Set([...(data.saved || []), ...(data.skipped || [])]);
+            state.photosMeta.forEach(p => {
+              if (doneIds.has(p.id)) p.syncedToDrive = true;
+            });
+            state.lastDriveSync = nowLocalStamp();
+            saveMeta();
+            renderExport();
+            renderCapture();
+            const savedCount = (data.saved || []).length;
+            const skippedCount = (data.skipped || []).length;
+            showToast(savedCount > 0 ? `Subidas ${savedCount} foto(s) a Drive ✓` : (pending.length === 0 ? 'Registros actualizados en Drive ✓' : `Sin duplicados (${skippedCount} ya existían)`));
+            statusLine.textContent = `Último respaldo: ${state.lastDriveSync} · ${savedCount} nuevas, ${skippedCount} ya existían`;
+          } else {
+            showToast('Error al subir a Drive');
+            statusLine.textContent = `Error: ${(data && data.error) || 'Respuesta inválida'}`;
+          }
+        } catch {
+          showToast('Sin conexión o enlace inválido');
+          statusLine.textContent = 'No se pudo completar la subida. Verifica tu señal y el enlace.';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '☁️ Subir a Drive';
+        }
       });
 
       renderCapture();

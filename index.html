@@ -947,7 +947,7 @@
         <div class="card-head">
           <div>
             <h2 class="card-title">☁️ Respaldo en Google Drive</h2>
-            <p class="card-hint">Sube solo las fotos nuevas sin crear duplicados. Tu enlace se guarda solo en este iPhone.</p>
+            <p class="card-hint">Selecciona quién exporta en «Reportado por» para guardar todo dentro de su carpeta en Drive.</p>
           </div>
           <span class="status-pill" id="drive-pending-pill">0 pend.</span>
         </div>
@@ -1001,8 +1001,12 @@
         </div>
 
         <div style="margin-bottom: 12px;">
-          <label class="field-label" for="meta-author">Reportado por</label>
-          <input id="meta-author" type="text" placeholder="Ej: Darwin Ayala" value="Darwin Ayala" />
+          <label class="field-label" for="meta-author">Reportado por (trabajador que exporta)</label>
+          <select id="meta-author">
+            <option value="Ubaldina Arenas">Ubaldina Arenas</option>
+            <option value="Darwin Ayala" selected>Darwin Ayala</option>
+            <option value="Ingris Espinoza">Ingris Espinoza</option>
+          </select>
         </div>
 
         <div style="margin-bottom: 12px;">
@@ -2107,7 +2111,9 @@
         renderHeader();
         document.getElementById('meta-plant').value = state.plant || '';
         document.getElementById('meta-date').value = state.date || todayISO();
-        document.getElementById('meta-author').value = state.author || '';
+        const allowedAuthors = ['Ubaldina Arenas', 'Darwin Ayala', 'Ingris Espinoza'];
+        if (!allowedAuthors.includes(state.author)) state.author = 'Darwin Ayala';
+        document.getElementById('meta-author').value = state.author;
         document.getElementById('meta-general-notes').value = state.generalNotes || '';
 
         const totalBytes = state.photosMeta.reduce((sum, p) => sum + (p.bytes || 0), 0);
@@ -2427,7 +2433,8 @@
 
       // Export panel fields sync
       ['meta-plant', 'meta-date', 'meta-author', 'meta-general-notes'].forEach(id => {
-        document.getElementById(id).addEventListener('input', () => {
+        const el = document.getElementById(id);
+        const handler = () => {
           state.plant = document.getElementById('meta-plant').value.trim();
           state.date = document.getElementById('meta-date').value.trim();
           state.author = document.getElementById('meta-author').value.trim();
@@ -2435,7 +2442,9 @@
           saveMeta();
           renderHeader();
           document.getElementById('json-preview').textContent = JSON.stringify(buildExportObject(), null, 2);
-        });
+        };
+        el.addEventListener('input', handler);
+        el.addEventListener('change', handler);
       });
 
       document.getElementById('btn-export-zip').addEventListener('click', async () => {
@@ -2576,6 +2585,13 @@
           showToast('Pega primero tu enlace de Google Apps Script');
           return;
         }
+        const reporterName = (state.author || '').trim();
+        if (!reporterName) {
+          showToast('Selecciona el trabajador en «Reportado por»');
+          document.getElementById('meta-author').focus();
+          return;
+        }
+        const reporterSlug = slugify(reporterName);
         const pending = getPendingDrivePhotos();
         const btn = document.getElementById('btn-drive-sync');
         const statusLine = document.getElementById('drive-status-line');
@@ -2588,8 +2604,11 @@
             const actEvidencias = globalRegistro.evidencias.filter(ev => ev.actividad_id === a.id);
             return {
               activityName: a.name,
+              reporterName,
+              reporterSlug,
               data: {
                 proyecto: globalRegistro.proyecto,
+                reportado_por: reporterName,
                 actividad: a.name,
                 area: a.area || '',
                 estado: a.status || 'En progreso',
@@ -2598,7 +2617,10 @@
                 cuadrilla: a.crew || '',
                 observaciones: a.notes || '',
                 avances_diarios: Array.isArray(a.logs) ? a.logs : [],
-                evidencias: actEvidencias
+                evidencias: actEvidencias.map(ev => ({
+                  ...ev,
+                  archivo: ev.archivo.replace(/^fotos\//, `fotos/${reporterSlug}_`)
+                }))
               }
             };
           });
@@ -2614,7 +2636,9 @@
             photosPayload.push({
               id: p.id,
               activityName: act ? act.name : 'General',
-              fileName: buildFileName(p, i),
+              reporterName,
+              reporterSlug,
+              fileName: `${reporterSlug}_${buildFileName(p, i)}`,
               mimeType: p.mimeType || 'image/jpeg',
               base64: b64
             });
@@ -2625,6 +2649,8 @@
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'sync',
+              reporterName,
+              reporterSlug,
               registro: globalRegistro,
               activityRegistros,
               photos: photosPayload

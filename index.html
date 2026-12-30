@@ -821,7 +821,7 @@
         <div class="card-head">
           <div>
             <h2 class="card-title">2. Evidencia fotográfica</h2>
-            <p class="card-hint">Las fotos se comprimen automáticamente y se guardan en tu iPhone.</p>
+            <p class="card-hint">Las fotos se guardan en calidad original dentro de tu iPhone.</p>
           </div>
         </div>
 
@@ -843,13 +843,6 @@
           <button type="button" class="chip chip-subtle" data-phrase="Actividad finalizada, ajuste y verificación realizados.">Finalizado</button>
           <button type="button" class="chip chip-subtle" data-phrase="Área despejada, orden y aseo al cierre.">Orden y aseo</button>
           <button type="button" class="chip chip-subtle" id="btn-copy-last-desc">↺ Repetir última</button>
-        </div>
-
-        <label class="field-label" style="margin-top: 10px;">Calidad de la foto</label>
-        <div id="quality-chips" class="quality-row">
-          <button type="button" class="chip chip-subtle" data-quality="liviana" style="justify-content:center;">Liviana (1280px)</button>
-          <button type="button" class="chip chip-subtle active" data-quality="alta" style="justify-content:center;">Alta (1920px)</button>
-          <button type="button" class="chip chip-subtle" data-quality="original" style="justify-content:center;">Original</button>
         </div>
 
         <input id="input-camera" class="hidden-input" type="file" accept="image/*" capture="environment" />
@@ -922,23 +915,19 @@
               <input id="act-area" type="text" maxlength="50" placeholder="Ej: Molino Crudo 1" />
             </div>
             <div>
-              <label class="field-label" for="act-status">Estado</label>
-              <select id="act-status">
-                <option value="En curso">En curso</option>
-                <option value="Pausada">Pausada</option>
-                <option value="Finalizada">Finalizada</option>
-              </select>
+              <label class="field-label" for="act-crew">Personal / Cuadrilla</label>
+              <input id="act-crew" type="text" maxlength="80" placeholder="Ej: 4 técnicos" />
             </div>
           </div>
 
           <div class="row-2">
             <div>
-              <label class="field-label" for="act-supervisor">Supervisor / Encargado</label>
-              <input id="act-supervisor" type="text" maxlength="60" placeholder="Ej: Wilmer Rivero" />
+              <label class="field-label" for="act-supervisor">Supervisor PIC</label>
+              <input id="act-supervisor" type="text" maxlength="60" value="Ricardo Zabaleta" placeholder="Ricardo Zabaleta" />
             </div>
             <div>
-              <label class="field-label" for="act-crew">Personal / Cuadrilla</label>
-              <input id="act-crew" type="text" maxlength="80" placeholder="Ej: 4 técnicos" />
+              <label class="field-label" for="act-interventor">Interventor encargado (Argos)</label>
+              <input id="act-interventor" type="text" maxlength="60" placeholder="Nombre del interventor" />
             </div>
           </div>
 
@@ -1086,8 +1075,7 @@
       <div>
         <label class="field-label" for="save-log-status">Estado de la actividad</label>
         <select id="save-log-status">
-          <option value="En curso">En curso (seguiré tomando fotos otro día)</option>
-          <option value="Pausada">Pausada</option>
+          <option value="En progreso">En progreso (seguiré tomando fotos)</option>
           <option value="Finalizada">Finalizada</option>
         </select>
       </div>
@@ -1196,49 +1184,44 @@
           date: todayISO(),
           author: 'Darwin Ayala',
           generalNotes: '',
-          activeActivityId: 'act_demo_1',
+          activeActivityId: null,
           lastDesc: '',
           driveUrl: '',
           lastDriveSync: '',
-          qualityMode: 'alta',
-          activities: [
-            {
-              id: 'act_demo_1',
-              name: 'Inspección y mantenimiento general',
-              area: 'Planta',
-              status: 'En curso',
-              supervisor: '',
-              crew: '',
-              notes: '',
-              lastSaved: '',
-              logs: []
-            }
-          ],
+          qualityMode: 'original',
+          activities: [],
           photosMeta: []
         };
         try {
           const raw = localStorage.getItem(LS_KEY);
           if (!raw) return fallback;
           const parsed = JSON.parse(raw);
-          const acts = Array.isArray(parsed.activities) && parsed.activities.length
-            ? parsed.activities.map(a => ({
-                id: a.id,
-                name: a.name || 'Actividad',
-                area: a.area || '',
-                status: a.status || 'En curso',
-                supervisor: a.supervisor || '',
-                crew: a.crew || '',
-                notes: a.notes || '',
-                lastSaved: a.lastSaved || '',
-                logs: Array.isArray(a.logs) ? a.logs : []
-              }))
-            : fallback.activities;
           const photos = Array.isArray(parsed.photosMeta)
             ? parsed.photosMeta.map(p => ({ ...p, dateKey: p.dateKey || todayISO() }))
             : [];
+          const acts = Array.isArray(parsed.activities)
+            ? parsed.activities
+                .map(a => ({
+                  id: a.id,
+                  name: a.name || 'Actividad',
+                  area: a.area || '',
+                  status: a.status === 'Finalizada' ? 'Finalizada' : 'En progreso',
+                  supervisor: a.supervisor || 'Ricardo Zabaleta',
+                  interventor: a.interventor || '',
+                  crew: a.crew || '',
+                  notes: a.notes || '',
+                  lastSaved: a.lastSaved || '',
+                  logs: Array.isArray(a.logs) ? a.logs : []
+                }))
+                .filter(a => !(a.id === 'act_demo_1' && !photos.some(p => p.activityId === a.id) && a.logs.length === 0))
+            : [];
+          const activeId = acts.some(a => a.id === parsed.activeActivityId)
+            ? parsed.activeActivityId
+            : (acts.length ? acts[0].id : null);
           return {
             ...fallback,
             ...parsed,
+            activeActivityId: activeId,
             activities: acts,
             photosMeta: photos
           };
@@ -1404,10 +1387,7 @@
       }
 
       function getQualitySettings() {
-        const mode = state.qualityMode || 'alta';
-        if (mode === 'liviana') return { maxSide: 1280, quality: 0.8, raw: false };
-        if (mode === 'original') return { maxSide: 0, quality: 0.95, raw: true };
-        return { maxSide: 1920, quality: 0.88, raw: false };
+        return { maxSide: 0, quality: 0.95, raw: true };
       }
 
       function compressImage(file) {
@@ -1604,8 +1584,9 @@
           id: a.id,
           nombre: a.name,
           area: a.area || '',
-          estado: a.status || 'En curso',
-          supervisor: a.supervisor || '',
+          estado: a.status || 'En progreso',
+          supervisor: a.supervisor || 'Ricardo Zabaleta',
+          interventor_argos: a.interventor || '',
           cuadrilla: a.crew || '',
           observaciones: a.notes || '',
           ultimo_corte_guardado: a.lastSaved || '',
@@ -1717,23 +1698,17 @@
         }
       }
 
-      function renderQualityChips() {
-        const mode = state.qualityMode || 'alta';
-        document.querySelectorAll('#quality-chips .chip').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.quality === mode);
-        });
-      }
-
       function renderHeader() {
         const count = state.photosMeta.length;
         document.getElementById('header-badge').textContent = `${count} ${count === 1 ? 'foto' : 'fotos'}`;
         document.getElementById('header-sub').textContent = `${state.plant || 'Planta Toluviejo'} · Guardado local`;
         renderSyncBanner();
-        renderQualityChips();
       }
 
       function renderActiveBannerAndChips() {
-        if (!state.activities.some(a => a.id === state.activeActivityId) && state.activities.length) {
+        if (!state.activities.length) {
+          state.activeActivityId = null;
+        } else if (!state.activities.some(a => a.id === state.activeActivityId)) {
           state.activeActivityId = state.activities[0].id;
           saveMeta();
         }
@@ -1746,12 +1721,30 @@
           const count = state.photosMeta.filter(p => p.activityId === active.id).length;
           bannerTitle.textContent = active.name;
           const areaTxt = active.area ? `${active.area} · ` : '';
-          bannerMeta.textContent = `${areaTxt}${active.status || 'En curso'} · ${count} foto${count === 1 ? '' : 's'}`;
+          const intTxt = active.interventor ? ` · Int: ${active.interventor}` : '';
+          bannerMeta.textContent = `${areaTxt}${active.status || 'En progreso'}${intTxt} · ${count} foto${count === 1 ? '' : 's'}`;
           lastSavedEl.textContent = active.lastSaved ? `Corte: ${active.lastSaved}` : 'Sin cortes';
+        } else {
+          bannerTitle.textContent = 'Sin actividad creada';
+          bannerMeta.textContent = 'Crea una actividad para empezar a tomar fotos';
+          lastSavedEl.textContent = 'Sin cortes';
         }
 
         const wrap = document.getElementById('active-activity-chips');
         wrap.innerHTML = '';
+        if (!state.activities.length) {
+          const msg = document.createElement('span');
+          msg.style.fontSize = '12px';
+          msg.style.color = 'var(--muted)';
+          msg.textContent = 'Toca «+ Nueva» para crear tu primera actividad.';
+          wrap.appendChild(msg);
+          return;
+        }
+        if (!state.activities.length) {
+          list.innerHTML = `<div class="empty-state">No tienes actividades creadas. Usa el formulario de abajo para crear la primera.</div>`;
+          return;
+        }
+
         state.activities.forEach(act => {
           const count = state.photosMeta.filter(p => p.activityId === act.id).length;
           const btn = document.createElement('button');
@@ -1930,9 +1923,24 @@
             btnDown.title = 'Bajar orden';
             btnDown.addEventListener('click', () => movePhoto(globalIdx, 1));
 
+            const btnQuickDel = document.createElement('button');
+            btnQuickDel.type = 'button';
+            btnQuickDel.className = 'btn btn-sm btn-danger-soft';
+            btnQuickDel.textContent = '🗑️';
+            btnQuickDel.title = 'Eliminar foto';
+            btnQuickDel.setAttribute('aria-label', 'Eliminar foto');
+            btnQuickDel.addEventListener('click', async () => {
+              state.photosMeta = state.photosMeta.filter(item => item.id !== p.id);
+              await deletePhotoDataUrl(p.id);
+              saveMeta();
+              renderCapture();
+              showToast('Foto eliminada');
+            });
+
             actions.appendChild(btnEdit);
             actions.appendChild(btnUp);
             actions.appendChild(btnDown);
+            actions.appendChild(btnQuickDel);
 
             body.appendChild(meta);
             body.appendChild(actLine);
@@ -1997,9 +2005,10 @@
           const sub = document.createElement('div');
           sub.className = 'act-sub';
           const parts = [
-            act.status || 'En curso',
+            act.status || 'En progreso',
             act.area,
-            act.supervisor,
+            act.supervisor ? `Sup: ${act.supervisor}` : '',
+            act.interventor ? `Int: ${act.interventor}` : '',
             `${count} foto${count === 1 ? '' : 's'}`,
             logsCount ? `${logsCount} corte${logsCount === 1 ? '' : 's'}` : ''
           ].filter(Boolean);
@@ -2051,22 +2060,39 @@
           delBtn.type = 'button';
           delBtn.className = 'btn btn-sm btn-danger-soft';
           delBtn.textContent = 'Eliminar';
-          delBtn.disabled = state.activities.length <= 1;
-          delBtn.addEventListener('click', (e) => {
+          delBtn.addEventListener('click', async (e) => {
             e.stopPropagation();
-            if (state.activities.length <= 1) return;
+            const linkedPhotos = state.photosMeta.filter(p => p.activityId === act.id);
+            for (const p of linkedPhotos) {
+              await deletePhotoDataUrl(p.id);
+            }
+            state.photosMeta = state.photosMeta.filter(p => p.activityId !== act.id);
             state.activities = state.activities.filter(a => a.id !== act.id);
-            const fallbackId = state.activities[0].id;
-            state.photosMeta.forEach(p => {
-              if (p.activityId === act.id) p.activityId = fallbackId;
-            });
+            const fallbackId = state.activities.length ? state.activities[0].id : null;
             if (state.activeActivityId === act.id) state.activeActivityId = fallbackId;
             if (currentFilter === act.id) currentFilter = 'ALL';
             saveMeta();
             renderActivities();
-            showToast('Actividad eliminada');
+            renderCapture();
+            showToast(linkedPhotos.length
+              ? `Actividad y ${linkedPhotos.length} foto${linkedPhotos.length === 1 ? '' : 's'} eliminadas`
+              : 'Actividad eliminada');
           });
 
+          const toggleStatusBtn = document.createElement('button');
+          toggleStatusBtn.type = 'button';
+          const isDone = act.status === 'Finalizada';
+          toggleStatusBtn.className = isDone ? 'btn btn-sm' : 'btn btn-sm btn-soft';
+          toggleStatusBtn.textContent = isDone ? '↺ En progreso' : '✓ Finalizar';
+          toggleStatusBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            act.status = isDone ? 'En progreso' : 'Finalizada';
+            saveMeta();
+            renderActivities();
+            showToast(act.status === 'Finalizada' ? 'Actividad finalizada' : 'Actividad en progreso');
+          });
+
+          btns.appendChild(toggleStatusBtn);
           btns.appendChild(editBtn);
           btns.appendChild(dupBtn);
           btns.appendChild(delBtn);
@@ -2141,8 +2167,22 @@
       // Camera & Gallery inputs
       const inputCamera = document.getElementById('input-camera');
       const inputGallery = document.getElementById('input-gallery');
-      document.getElementById('btn-take-photo').addEventListener('click', () => inputCamera.click());
-      document.getElementById('btn-pick-gallery').addEventListener('click', () => inputGallery.click());
+      document.getElementById('btn-take-photo').addEventListener('click', () => {
+        if (!state.activities.length) {
+          showToast('Primero crea una actividad');
+          switchPanel('activities');
+          return;
+        }
+        inputCamera.click();
+      });
+      document.getElementById('btn-pick-gallery').addEventListener('click', () => {
+        if (!state.activities.length) {
+          showToast('Primero crea una actividad');
+          switchPanel('activities');
+          return;
+        }
+        inputGallery.click();
+      });
 
       async function handleFiles(fileList) {
         if (!fileList || !fileList.length) return;
@@ -2206,11 +2246,15 @@
 
       document.getElementById('btn-open-save-log').addEventListener('click', () => {
         const active = getActivityById(state.activeActivityId);
-        if (!active) return;
+        if (!active) {
+          showToast('Primero crea una actividad');
+          switchPanel('activities');
+          return;
+        }
         const count = state.photosMeta.filter(p => p.activityId === active.id).length;
         saveLogActLabel.textContent = `Actividad: ${active.name} (${count} fotos en total).`;
         saveLogNote.value = '';
-        saveLogStatus.value = active.status || 'En curso';
+        saveLogStatus.value = active.status === 'Finalizada' ? 'Finalizada' : 'En progreso';
         saveLogModal.classList.add('open');
       });
 
@@ -2245,8 +2289,8 @@
       const actForm = document.getElementById('activity-form');
       const actName = document.getElementById('act-name');
       const actArea = document.getElementById('act-area');
-      const actStatus = document.getElementById('act-status');
       const actSup = document.getElementById('act-supervisor');
+      const actInterventor = document.getElementById('act-interventor');
       const actCrew = document.getElementById('act-crew');
       const actNotes = document.getElementById('act-notes');
       const actFormTitle = document.getElementById('act-form-title');
@@ -2256,7 +2300,7 @@
       function resetActForm() {
         editingActivityId = null;
         actForm.reset();
-        actStatus.value = 'En curso';
+        actSup.value = 'Ricardo Zabaleta';
         actFormTitle.textContent = 'Crear nueva actividad';
         btnSaveAct.textContent = 'Guardar actividad';
         btnCancelEditAct.style.display = 'none';
@@ -2266,8 +2310,8 @@
         editingActivityId = act.id;
         actName.value = act.name || '';
         actArea.value = act.area || '';
-        actStatus.value = act.status || 'En curso';
-        actSup.value = act.supervisor || '';
+        actSup.value = act.supervisor || 'Ricardo Zabaleta';
+        actInterventor.value = act.interventor || '';
         actCrew.value = act.crew || '';
         actNotes.value = act.notes || '';
         actFormTitle.textContent = 'Editar actividad';
@@ -2290,8 +2334,8 @@
               ...state.activities[idx],
               name,
               area: actArea.value.trim(),
-              status: actStatus.value,
-              supervisor: actSup.value.trim(),
+              supervisor: actSup.value.trim() || 'Ricardo Zabaleta',
+              interventor: actInterventor.value.trim(),
               crew: actCrew.value.trim(),
               notes: actNotes.value.trim()
             };
@@ -2302,8 +2346,9 @@
             id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             name,
             area: actArea.value.trim(),
-            status: actStatus.value,
-            supervisor: actSup.value.trim(),
+            status: 'En progreso',
+            supervisor: actSup.value.trim() || 'Ricardo Zabaleta',
+            interventor: actInterventor.value.trim(),
             crew: actCrew.value.trim(),
             notes: actNotes.value.trim(),
             lastSaved: '',
@@ -2482,16 +2527,6 @@
         showToast('Todo reiniciado');
       });
 
-      // Quality selector chips
-      document.querySelectorAll('#quality-chips .chip').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.qualityMode = btn.dataset.quality;
-          saveMeta();
-          renderQualityChips();
-          showToast(`Calidad: ${btn.textContent}`);
-        });
-      });
-
       // Pending sync banner shortcut
       document.getElementById('btn-banner-go-drive').addEventListener('click', () => {
         switchPanel('export');
@@ -2557,8 +2592,9 @@
                 proyecto: globalRegistro.proyecto,
                 actividad: a.name,
                 area: a.area || '',
-                estado: a.status || 'En curso',
-                supervisor: a.supervisor || '',
+                estado: a.status || 'En progreso',
+                supervisor: a.supervisor || 'Ricardo Zabaleta',
+                interventor_argos: a.interventor || '',
                 cuadrilla: a.crew || '',
                 observaciones: a.notes || '',
                 avances_diarios: Array.isArray(a.logs) ? a.logs : [],

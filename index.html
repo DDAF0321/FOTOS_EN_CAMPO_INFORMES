@@ -909,7 +909,10 @@
             <h2 class="card-title">3. Trazabilidad de fotos (<span id="capture-count">0</span>)</h2>
             <p class="card-hint">Agrupadas por fecha para retomar la actividad varios días.</p>
           </div>
-          <select id="filter-activity" style="width: auto; max-width: 165px; padding: 6px 8px; font-size: 12px;"></select>
+          <div class="inline-flex" style="flex-wrap:wrap; justify-content:flex-end;">
+            <button type="button" class="btn btn-sm" id="btn-sort-time" title="Ordenar por hora de captura">⇅ Por hora</button>
+            <select id="filter-activity" style="width: auto; max-width: 145px; padding: 6px 8px; font-size: 12px;"></select>
+          </div>
         </div>
         <div id="day-logs-container" class="log-list" style="margin-bottom: 10px;"></div>
         <div id="photo-list" class="photo-list"></div>
@@ -1436,6 +1439,125 @@
         return Math.round((b64Len * 3) / 4);
       }
 
+      function formatDateParts(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        const hh = String(dateObj.getHours()).padStart(2, '0');
+        const mm = String(dateObj.getMinutes()).padStart(2, '0');
+        const ss = String(dateObj.getSeconds()).padStart(2, '0');
+        return {
+          dateKey: `${y}-${m}-${d}`,
+          isoTime: `${y}-${m}-${d}T${hh}:${mm}:${ss}`,
+          timestamp: `${d}/${m}/${y}, ${hh}:${mm}`
+        };
+      }
+
+      function parseExifDateString(str) {
+        const match = /^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/.exec(String(str || '').trim());
+        if (!match) return null;
+        const [, y, m, d, hh, mm, ss] = match;
+        if (y === '0000') return null;
+        return {
+          dateKey: `${y}-${m}-${d}`,
+          isoTime: `${y}-${m}-${d}T${hh}:${mm}:${ss}`,
+          timestamp: `${d}/${m}/${y}, ${hh}:${mm}`,
+          timeSource: 'exif'
+        };
+      }
+
+      function readAscii(view, offset, length) {
+        let out = '';
+        const end = Math.min(view.byteLength, offset + length);
+        for (let i = offset; i < end; i++) {
+          const ch = view.getUint8(i);
+          if (ch === 0) break;
+          out += String.fromCharCode(ch);
+        }
+        return out;
+      }
+
+      function readIfdDate(view, tiffStart, ifdOffset, littleEndian, targetTags) {
+        if (ifdOffset <= 0 || tiffStart + ifdOffset + 2 > view.byteLength) return null;
+        const entries = view.getUint16(tiffStart + ifdOffset, littleEndian);
+        const found = {};
+        let exifSubIfd = 0;
+
+        for (let i = 0; i < entries; i++) {
+          const entryOffset = tiffStart + ifdOffset + 2 + i * 12;
+          if (entryOffset + 12 > view.byteLength) break;
+          const tag = view.getUint16(entryOffset, littleEndian);
+          const type = view.getUint16(entryOffset + 2, littleEndian);
+          const count = view.getUint32(entryOffset + 4, littleEndian);
+
+          if (tag === 0x8769) {
+            exifSubIfd = view.getUint32(entryOffset + 8, littleEndian);
+          } else if (targetTags.includes(tag) && type === 2 && count > 0) {
+            const valOffset = count > 4
+              ? tiffStart + view.getUint32(entryOffset + 8, littleEndian)
+              : entryOffset + 8;
+            if (valOffset + count <= view.byteLength) {
+              const parsed = parseExifDateString(readAscii(view, valOffset, count));
+              if (parsed) found[tag] = parsed;
+            }
+          }
+        }
+        return { found, exifSubIfd };
+      }
+
+      async function extractPhotoTimestamp(file) {
+        // 1. Try EXIF DateTimeOriginal from first 128 KB (fast & offline)
+        try {
+          if (file && file.slice && (file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name || ''))) {
+            const buf = await file.slice(0, 131072).arrayBuffer();
+            const view = new DataView(buf);
+            if (view.byteLength >= 4 && view.getUint16(0, false) === 0xFFD8) {
+              let pos = 2;
+              while (pos + 4 <= view.byteLength) {
+                const marker = view.getUint16(pos, false);
+                pos += 2;
+                if (marker === 0xFFDA || marker === 0xFFD9) break;
+                if (pos + 2 > view.byteLength) break;
+                const segLen = view.getUint16(pos, false);
+                if (marker === 0xFFE1 && segLen >= 8 && pos + 8 <= view.byteLength) {
+                  if (readAscii(view, pos + 2, 4) === 'Exif') {
+                    const tiffStart = pos + 8;
+                    if (tiffStart + 8 <= view.byteLength) {
+                      const endianTag = view.getUint16(tiffStart, false);
+                      const littleEndian = endianTag === 0x4949;
+                      if (endianTag === 0x4949 || endianTag === 0x4D4D) {
+                        const firstIfd = view.getUint32(tiffStart + 4, littleEndian);
+                        const ifd0 = readIfdDate(view, tiffStart, firstIfd, littleEndian, [0x0132]);
+                        if (ifd0 && ifd0.exifSubIfd) {
+                          const sub = readIfdDate(view, tiffStart, ifd0.exifSubIfd, littleEndian, [0x9003, 0x9004]);
+                          if (sub && sub.found[0x9003]) return sub.found[0x9003];
+                          if (sub && sub.found[0x9004]) return sub.found[0x9004];
+                        }
+                        if (ifd0 && ifd0.found[0x0132]) return ifd0.found[0x0132];
+                      }
+                    }
+                  }
+                }
+                pos += segLen;
+              }
+            }
+          }
+        } catch {
+          // fall through to file.lastModified
+        }
+
+        // 2. Fallback: file.lastModified
+        if (file && typeof file.lastModified === 'number' && file.lastModified > 0) {
+          const d = new Date(file.lastModified);
+          if (!isNaN(d.getTime())) {
+            return { ...formatDateParts(d), timeSource: 'archivo' };
+          }
+        }
+
+        // 3. Fallback: current upload time
+        return { ...formatDateParts(new Date()), timeSource: 'carga' };
+      }
+
       function getQualitySettings() {
         return { maxSide: 0, quality: 0.95, raw: true };
       }
@@ -1626,6 +1748,8 @@
             descripcion: p.description || '',
             fecha: p.dateKey || todayISO(),
             fecha_hora: p.timestamp,
+            fecha_hora_iso: p.isoTime || `${p.dateKey || todayISO()}T00:00:00`,
+            origen_fecha: p.timeSource || 'carga',
             dimensiones: `${p.width || 0}x${p.height || 0}`
           };
         });
@@ -1928,7 +2052,11 @@
             tag.textContent = p.moment;
             const time = document.createElement('span');
             time.className = 'photo-time';
-            time.textContent = p.timestamp.split(',')[1]?.trim() || p.timestamp;
+            const shortTime = p.timestamp.split(',')[1]?.trim() || p.timestamp;
+            time.textContent = p.timeSource === 'exif' ? `${shortTime} · cam` : shortTime;
+            time.title = p.timeSource === 'exif'
+              ? 'Hora real de cámara (EXIF)'
+              : (p.timeSource === 'archivo' ? 'Fecha del archivo' : 'Hora de carga');
             const syncTag = document.createElement('span');
             syncTag.className = `sync-dot ${p.syncedToDrive ? 'sync-ok' : 'sync-pend'}`;
             syncTag.textContent = p.syncedToDrive ? 'Drive ✓' : 'Local';
@@ -2216,6 +2344,26 @@
         renderPhotos();
       });
 
+      let sortAscByTime = true;
+      document.getElementById('btn-sort-time').addEventListener('click', () => {
+        if (state.photosMeta.length < 2) {
+          showToast('Agrega al menos 2 fotos para ordenar');
+          return;
+        }
+        const getSortKey = (p) => p.isoTime || `${p.dateKey || '0000-00-00'}T00:00:00`;
+        state.photosMeta.sort((a, b) => {
+          const ka = getSortKey(a);
+          const kb = getSortKey(b);
+          return sortAscByTime ? ka.localeCompare(kb) : kb.localeCompare(ka);
+        });
+        sortAscByTime = !sortAscByTime;
+        saveMeta();
+        renderPhotos();
+        showToast(sortAscByTime
+          ? 'Ordenadas: más reciente → más antigua'
+          : 'Ordenadas: más antigua → más reciente');
+      });
+
       // Camera & Gallery inputs
       const inputCamera = document.getElementById('input-camera');
       const inputGallery = document.getElementById('input-gallery');
@@ -2245,6 +2393,7 @@
 
         for (const file of files) {
           try {
+            const metaTime = await extractPhotoTimestamp(file);
             const compressed = await compressImage(file);
             const id = `ph_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
             await savePhotoDataUrl(id, compressed.dataUrl);
@@ -2253,8 +2402,10 @@
               activityId: state.activeActivityId || state.activities[0].id,
               moment: currentMoment,
               description: descText,
-              dateKey: dk,
-              timestamp: nowLocalStamp(),
+              dateKey: metaTime.dateKey || dk,
+              isoTime: metaTime.isoTime,
+              timestamp: metaTime.timestamp,
+              timeSource: metaTime.timeSource,
               width: compressed.width,
               height: compressed.height,
               bytes: compressed.bytes,
